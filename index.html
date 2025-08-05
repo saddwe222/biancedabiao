@@ -1,0 +1,907 @@
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>多周数据统计系统</title>
+    <script src="https://res.gemcoder.com/js/reload.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link
+      href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              primary: '#165DFF',
+              success: '#00B42A',
+              warning: '#FF7D00',
+              danger: '#F53F3F',
+              gray: {
+                100: '#F2F3F5',
+                200: '#E5E6EB',
+                300: '#C9CDD4',
+                400: '#86909C',
+                500: '#4E5969',
+                600: '#272E3B',
+                700: '#1D2129'
+              }
+            },
+            fontFamily: {
+              inter: ['Inter', 'system-ui', 'sans-serif']
+            },
+            boxShadow: {
+              'card': '0 4px 16px rgba(0, 0, 0, 0.08)',
+              'hover': '0 8px 24px rgba(0, 0, 0, 0.12)'
+            }
+          }
+        }
+      };
+    </script>
+    <style type="text/tailwindcss">
+      @layer utilities {
+          .content-auto {
+              content-visibility: auto;
+          }
+          .transition-bg {
+              transition: background-color 0.3s ease;
+          }
+          .transition-transform {
+              transition: transform 0.3s ease;
+          }
+          .transition-all {
+              transition: all 0.3s ease;
+          }
+          .input-focus {
+              @apply focus:ring-2 focus:ring-primary/50 focus:border-primary outline-none;
+          }
+          .btn-hover {
+              @apply hover:shadow-lg hover:-translate-y-0.5 active:translate-y-0 active:shadow-md;
+          }
+          .badge-success {
+              @apply bg-success/10 text-success;
+          }
+          .badge-warning {
+              @apply bg-warning/10 text-warning;
+          }
+          .badge-danger {
+              @apply bg-danger/10 text-danger;
+          }
+      }
+    </style>
+  </head>
+  <body class="font-inter bg-gray-100 min-h-screen text-gray-700">
+    <!-- 顶部导航栏 -->
+    <header class="bg-white shadow-sm sticky top-0 z-50">
+      <div
+        class="container mx-auto px-4 py-4 flex justify-between items-center"
+      >
+        <div class="flex items-center space-x-2">
+          <i class="fas fa-chart-line text-primary text-2xl"> </i>
+          <h1 class="text-xl font-bold text-gray-700">多周数据统计系统</h1>
+        </div>
+        <div class="flex items-center space-x-4">
+          <button
+            id="helpBtn"
+            class="p-2 rounded-full hover:bg-gray-100 transition-all"
+          >
+            <i class="fas fa-question-circle text-gray-500"> </i>
+          </button>
+          <button
+            id="themeToggle"
+            class="p-2 rounded-full hover:bg-gray-100 transition-all"
+          >
+            <i class="fas fa-moon text-gray-500"> </i>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="container mx-auto px-4 py-6">
+      <!-- 统计概览栏 -->
+      <section class="bg-white rounded-xl shadow-card p-6 mb-6 transition-all">
+        <h2 class="text-lg font-semibold mb-4 text-gray-700">统计概览</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          <div
+            class="bg-gray-50 rounded-lg p-4 transition-all hover:shadow-hover"
+          >
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-gray-500 text-sm">总周数</p>
+                <h3 id="totalWeeks" class="text-2xl font-bold mt-1">0</h3>
+              </div>
+              <div class="bg-primary/10 p-3 rounded-full">
+                <i class="fas fa-calendar-alt text-primary"> </i>
+              </div>
+            </div>
+          </div>
+          <div
+            class="bg-gray-50 rounded-lg p-4 transition-all hover:shadow-hover"
+          >
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-gray-500 text-sm">当前会员数</p>
+                <h3 id="currentMembers" class="text-2xl font-bold mt-1">0</h3>
+              </div>
+              <div class="bg-success/10 p-3 rounded-full">
+                <i class="fas fa-users text-success"> </i>
+              </div>
+            </div>
+          </div>
+          <div
+            class="bg-gray-50 rounded-lg p-4 transition-all hover:shadow-hover"
+          >
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-gray-500 text-sm">总达标人数</p>
+                <h3 id="totalAchievements" class="text-2xl font-bold mt-1">
+                  0
+                </h3>
+              </div>
+              <div class="bg-warning/10 p-3 rounded-full">
+                <i class="fas fa-trophy text-warning"> </i>
+              </div>
+            </div>
+          </div>
+          <div
+            class="bg-gray-50 rounded-lg p-4 transition-all hover:shadow-hover"
+          >
+            <div class="flex justify-between items-start">
+              <div>
+                <p class="text-gray-500 text-sm">平均周达标率</p>
+                <h3 id="avgWeeklyRate" class="text-2xl font-bold mt-1">0%</h3>
+              </div>
+              <div class="bg-danger/10 p-3 rounded-full">
+                <i class="fas fa-chart-pie text-danger"> </i>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- 操作按钮区 -->
+      <section class="flex flex-wrap justify-between items-center mb-6 gap-4">
+        <div class="flex flex-wrap gap-3">
+          <button
+            id="addWeekBtn"
+            class="bg-primary text-white px-4 py-2 rounded-lg flex items-center btn-hover transition-all"
+          >
+            <i class="fas fa-plus mr-2"> </i>
+            添加新周
+          </button>
+          <button
+            id="resetBtn"
+            class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg flex items-center btn-hover transition-all"
+          >
+            <i class="fas fa-redo mr-2"> </i>
+            重置数据
+          </button>
+        </div>
+        <div class="flex flex-wrap gap-3">
+          <button
+            id="exportBtn"
+            class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg flex items-center btn-hover transition-all"
+          >
+            <i class="fas fa-download mr-2"> </i>
+            导出数据
+          </button>
+          <label
+            for="importFile"
+            class="bg-gray-200 text-gray-700 px-4 py-2 rounded-lg flex items-center cursor-pointer btn-hover transition-all"
+          >
+            <i class="fas fa-upload mr-2"> </i>
+            导入数据
+            <input type="file" id="importFile" accept=".json" class="hidden" />
+          </label>
+        </div>
+      </section>
+      <!-- 数据表格 -->
+      <section
+        class="bg-white rounded-xl shadow-card p-6 mb-6 overflow-x-auto transition-all"
+      >
+        <h2 class="text-lg font-semibold mb-4 text-gray-700">周数据详情</h2>
+        <div class="relative">
+          <table class="min-w-full divide-y divide-gray-200">
+            <thead>
+              <tr>
+                <th
+                  class="px-4 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider rounded-tl-lg"
+                >
+                  周次
+                </th>
+                <th
+                  class="px-4 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  上周会员总数
+                </th>
+                <th
+                  class="px-4 py-3 bg-gray-50 text-center text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  周一
+                </th>
+                <th
+                  class="px-4 py-3 bg-gray-50 text-center text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  周二
+                </th>
+                <th
+                  class="px-4 py-3 bg-gray-50 text-center text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  周三
+                </th>
+                <th
+                  class="px-4 py-3 bg-gray-50 text-center text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  周四
+                </th>
+                <th
+                  class="px-4 py-3 bg-gray-50 text-center text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  周五
+                </th>
+                <th
+                  class="px-4 py-3 bg-gray-50 text-center text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  周六
+                </th>
+                <th
+                  class="px-4 py-3 bg-gray-50 text-center text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  周日
+                </th>
+                <th
+                  class="px-4 py-3 bg-gray-50 text-center text-xs font-medium text-gray-500 uppercase tracking-wider"
+                >
+                  周达标率
+                </th>
+                <th
+                  class="px-4 py-3 bg-gray-50 text-center text-xs font-medium text-gray-500 uppercase tracking-wider rounded-tr-lg"
+                >
+                  操作
+                </th>
+              </tr>
+            </thead>
+            <tbody
+              id="weeksTableBody"
+              class="bg-white divide-y divide-gray-200"
+            >
+              <!-- 表格内容将通过JavaScript动态生成 -->
+              <tr class="text-center">
+                <td colspan="11" class="py-8 text-gray-500">
+                  <div class="flex flex-col items-center">
+                    <i class="fas fa-table text-3xl mb-2 text-gray-300"> </i>
+                    <p>暂无数据，请添加新周开始记录</p>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <!-- 加载中状态 -->
+          <div
+            id="loadingIndicator"
+            class="absolute inset-0 bg-white/80 flex items-center justify-center hidden"
+          >
+            <div class="flex flex-col items-center">
+              <div
+                class="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin"
+              ></div>
+              <p class="mt-2 text-gray-600">加载中...</p>
+            </div>
+          </div>
+        </div>
+      </section>
+      <!-- 数据可视化 -->
+      <section class="bg-white rounded-xl shadow-card p-6 transition-all">
+        <h2 class="text-lg font-semibold mb-4 text-gray-700">数据趋势</h2>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="h-80">
+            <div id="membersChart" class="w-full h-full"></div>
+          </div>
+          <div class="h-80">
+            <div id="achievementRateChart" class="w-full h-full"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+    <!-- 自动保存提示 -->
+    <div
+      id="saveNotification"
+      class="fixed bottom-4 right-4 bg-success text-white px-4 py-2 rounded-lg shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 flex items-center"
+    >
+      <i class="fas fa-check-circle mr-2"> </i>
+      <span> 数据已自动保存 </span>
+    </div>
+    <!-- 确认对话框 -->
+    <div
+      id="confirmDialog"
+      class="fixed inset-0 bg-black/50 flex items-center justify-center z-50 hidden"
+    >
+      <div
+        class="bg-white rounded-xl p-6 max-w-md w-full mx-4 transform transition-all scale-95 opacity-0"
+        id="dialogContent"
+      >
+        <h3 class="text-lg font-semibold mb-2 text-gray-700" id="dialogTitle">
+          确认操作
+        </h3>
+        <p class="text-gray-500 mb-4" id="dialogMessage">
+          您确定要执行此操作吗？
+        </p>
+        <div class="flex justify-end gap-3">
+          <button
+            id="dialogCancel"
+            class="px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-all"
+          >
+            取消
+          </button>
+          <button
+            id="dialogConfirm"
+            class="px-4 py-2 bg-danger text-white rounded-lg hover:bg-danger/90 transition-all"
+          >
+            确认
+          </button>
+        </div>
+      </div>
+    </div>
+    <footer class="bg-white border-t border-gray-200 py-4 mt-8">
+      <div class="container mx-auto px-4 text-center text-gray-500 text-sm">
+        <p>© 2023 多周数据统计系统 | 数据自动保存在浏览器本地存储中</p>
+      </div>
+    </footer>
+  </body>
+  <script>
+    // 页面加载时初始化渲染
+    document.addEventListener('DOMContentLoaded', function () {
+      // 初始化数据
+      initData();
+      // 渲染表格
+      renderWeeksTable();
+      // 更新统计概览
+      updateStatsOverview();
+      // 初始化图表
+      initCharts();
+      // 绑定事件监听
+      bindEventListeners();
+    });
+    // 数据模型
+    var weeksData = [];
+    var STORAGE_KEY = 'weekStatsData';
+    // 初始化数据
+    function initData() {
+      var savedData = localStorage.getItem(STORAGE_KEY);
+      if (savedData) {
+        try {
+          weeksData = JSON.parse(savedData);
+        } catch (e) {
+          console.error('Failed to parse saved data', e);
+          // 初始化默认数据
+          weeksData = [{
+            id: Date.now(),
+            weekNumber: 1,
+            previousMembers: 100,
+            dailyAchievements: [12, 15, 8, 20, 18, 25, 30],
+            weeklyRate: 0
+          }];
+          saveData();
+        }
+      } else {
+        // 初始化默认数据
+        weeksData = [{
+          id: Date.now(),
+          weekNumber: 1,
+          previousMembers: 100,
+          dailyAchievements: [12, 15, 8, 20, 18, 25, 30],
+          weeklyRate: 0
+        }];
+        saveData();
+      }
+
+      // 计算所有周的达标率
+      weeksData.forEach(function (week) {
+        calculateWeeklyRate(week);
+      });
+    }
+    // 保存数据到localStorage
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(weeksData));
+        showSaveNotification();
+      } catch (e) {
+        console.error('Failed to save data', e);
+      }
+    }
+    // 显示保存通知
+    function showSaveNotification() {
+      var notification = document.getElementById('saveNotification');
+      notification.classList.remove('translate-y-20', 'opacity-0');
+      setTimeout(function () {
+        notification.classList.add('translate-y-20', 'opacity-0');
+      }, 2000);
+    }
+    // 渲染周数据表格
+    function renderWeeksTable() {
+      var tableBody = document.getElementById('weeksTableBody');
+      tableBody.innerHTML = '';
+      if (weeksData.length === 0) {
+        var emptyRow = document.createElement('tr');
+        emptyRow.className = 'text-center';
+        emptyRow.innerHTML = "\n                <td colspan=\"11\" class=\"py-8 text-gray-500\" data-ytId=\"id-tttjs\">\n                    <div class=\"flex flex-col items-center\" data-ytId=\"id-sczvt\">\n                        <i class=\"fas fa-table text-3xl mb-2 text-gray-300\" data-ytId=\"id-cd1g6\"></i>\n                        <p data-ytId=\"id-9pr7f\">\u6682\u65E0\u6570\u636E\uFF0C\u8BF7\u6DFB\u52A0\u65B0\u5468\u5F00\u59CB\u8BB0\u5F55</p>\n                    </div>\n                </td>\n            ";
+        tableBody.appendChild(emptyRow);
+        return;
+      }
+      weeksData.forEach(function (week, index) {
+        var row = document.createElement('tr');
+        row.className = 'hover:bg-gray-50 transition-bg';
+        row.setAttribute('data-id', week.id);
+
+        // 计算每日达标率
+        var dailyRates = week.dailyAchievements.map(function (achievement) {
+          return week.previousMembers > 0 ? (achievement / week.previousMembers * 100).toFixed(1) : 0;
+        });
+        row.innerHTML = "\n                <td class=\"px-4 py-4 whitespace-nowrap\" data-ytId=\"id-ujeje\">\n                    <div class=\"font-medium text-gray-700\">\u7B2C ".concat(week.weekNumber, " \u5468</div>\n                </td>\n                <td class=\"px-4 py-4 whitespace-nowrap\">\n                    <input type=\"number\" class=\"previous-members w-full px-3 py-2 border border-gray-300 rounded-lg input-focus\" \n                           value=\"").concat(week.previousMembers, "\" min=\"0\" data-index=\"").concat(index, "\">\n                </td>\n                ").concat(dailyRates.map(function (rate, dayIndex) {
+          return "\n                    <td class=\"px-4 py-4 whitespace-nowrap\" data-ytId=\"id-32xwv\">\n                        <div class=\"space-y-1\">\n                            <input type=\"number\" class=\"daily-achievement w-full px-3 py-2 border border-gray-300 rounded-lg input-focus text-center\" \n                                   value=\"".concat(week.dailyAchievements[dayIndex], "\" min=\"0\" data-index=\"").concat(index, "\" data-day=\"").concat(dayIndex, "\">\n                            <div class=\"text-xs ").concat(getRateClass(parseFloat(rate)), "\">").concat(rate, "%</div>\n                        </div>\n                    </td>\n                ");
+        }).join(''), "\n                <td class=\"px-4 py-4 whitespace-nowrap\">\n                    <div class=\"px-2 py-1 rounded-full text-sm font-medium ").concat(getRateClass(week.weeklyRate), "\">\n                        ").concat(week.weeklyRate.toFixed(1), "%\n                    </div>\n                </td>\n                <td class=\"px-4 py-4 whitespace-nowrap text-center\">\n                    <button class=\"delete-week text-gray-400 hover:text-danger p-2 rounded-full transition-all\" data-index=\"").concat(index, "\">\n                        <i class=\"fas fa-trash-alt\" data-ytId=\"id-avwrd\"></i>\n                    </button>\n                </td>\n            ");
+        tableBody.appendChild(row);
+      });
+
+      // 绑定输入框事件
+      bindTableInputEvents();
+    }
+    // 获取达标率对应的样式类
+    function getRateClass(rate) {
+      if (rate >= 15) return 'badge-success';
+      if (rate < 5) return 'badge-danger';
+      return 'badge-warning';
+    }
+    // 绑定表格输入框事件
+    function bindTableInputEvents() {
+      // 上周会员数输入框事件
+      document.querySelectorAll('.previous-members').forEach(function (input) {
+        input.addEventListener('change', function () {
+          var index = parseInt(this.getAttribute('data-index'));
+          var value = parseInt(this.value) || 0;
+          if (index >= 0 && index < weeksData.length) {
+            weeksData[index].previousMembers = value;
+            updateSubsequentWeeks(index);
+            calculateAllWeeklyRates();
+            renderWeeksTable();
+            updateStatsOverview();
+            updateCharts();
+            saveData();
+          }
+        });
+      });
+
+      // 每日达标人数输入框事件
+      document.querySelectorAll('.daily-achievement').forEach(function (input) {
+        input.addEventListener('change', function () {
+          var index = parseInt(this.getAttribute('data-index'));
+          var day = parseInt(this.getAttribute('data-day'));
+          var value = parseInt(this.value) || 0;
+          if (index >= 0 && index < weeksData.length && day >= 0 && day < 7) {
+            weeksData[index].dailyAchievements[day] = value;
+            calculateWeeklyRate(weeksData[index]);
+            updateSubsequentWeeks(index);
+            renderWeeksTable();
+            updateStatsOverview();
+            updateCharts();
+            saveData();
+          }
+        });
+      });
+
+      // 删除周数据按钮事件
+      document.querySelectorAll('.delete-week').forEach(function (button) {
+        button.addEventListener('click', function () {
+          var index = parseInt(this.getAttribute('data-index'));
+          showConfirmDialog('删除周数据', '您确定要删除这一周的数据吗？此操作不可恢复。', function () {
+            deleteWeek(index);
+          });
+        });
+      });
+    }
+    // 计算单周达标率
+    function calculateWeeklyRate(week) {
+      var totalAchievements = week.dailyAchievements.reduce(function (sum, val) {
+        return sum + val;
+      }, 0);
+      week.weeklyRate = week.previousMembers > 0 ? totalAchievements / week.previousMembers * 100 : 0;
+    }
+    // 计算所有周的达标率
+    function calculateAllWeeklyRates() {
+      weeksData.forEach(function (week) {
+        calculateWeeklyRate(week);
+      });
+    }
+    // 更新后续周的会员数
+    function updateSubsequentWeeks(startIndex) {
+      // 从startIndex+1开始更新后续所有周
+      for (var i = startIndex + 1; i < weeksData.length; i++) {
+        var prevWeek = weeksData[i - 1];
+        var prevTotalAchievements = prevWeek.dailyAchievements.reduce(function (sum, val) {
+          return sum + val;
+        }, 0);
+        weeksData[i].previousMembers = prevWeek.previousMembers + prevTotalAchievements;
+      }
+    }
+    // 添加新周
+    function addNewWeek() {
+      if (weeksData.length === 0) {
+        // 如果没有数据，添加第一周
+        var newWeek = {
+          id: Date.now(),
+          weekNumber: 1,
+          previousMembers: 100,
+          dailyAchievements: [0, 0, 0, 0, 0, 0, 0],
+          weeklyRate: 0
+        };
+        weeksData.push(newWeek);
+      } else {
+        // 获取最后一周数据
+        var lastWeek = weeksData[weeksData.length - 1];
+        var lastTotalAchievements = lastWeek.dailyAchievements.reduce(function (sum, val) {
+          return sum + val;
+        }, 0);
+
+        // 创建新周数据
+        var _newWeek = {
+          id: Date.now(),
+          weekNumber: lastWeek.weekNumber + 1,
+          previousMembers: lastWeek.previousMembers + lastTotalAchievements,
+          dailyAchievements: [0, 0, 0, 0, 0, 0, 0],
+          weeklyRate: 0
+        };
+        weeksData.push(_newWeek);
+      }
+      renderWeeksTable();
+      updateStatsOverview();
+      updateCharts();
+      saveData();
+    }
+    // 删除周数据
+    function deleteWeek(index) {
+      if (index >= 0 && index < weeksData.length) {
+        weeksData.splice(index, 1);
+
+        // 重新编号周次
+        weeksData.forEach(function (week, i) {
+          week.weekNumber = i + 1;
+        });
+
+        // 更新后续周的会员数
+        if (index < weeksData.length) {
+          updateSubsequentWeeks(index - 1);
+        }
+        renderWeeksTable();
+        updateStatsOverview();
+        updateCharts();
+        saveData();
+      }
+    }
+    // 重置所有数据
+    function resetAllData() {
+      showConfirmDialog('重置数据', '您确定要重置所有数据吗？此操作将清除所有记录并恢复到初始状态。', function () {
+        // 初始化默认数据
+        weeksData = [{
+          id: Date.now(),
+          weekNumber: 1,
+          previousMembers: 100,
+          dailyAchievements: [12, 15, 8, 20, 18, 25, 30],
+          weeklyRate: 0
+        }];
+
+        // 计算达标率
+        weeksData.forEach(function (week) {
+          calculateWeeklyRate(week);
+        });
+        renderWeeksTable();
+        updateStatsOverview();
+        updateCharts();
+        saveData();
+      });
+    }
+    // 导出数据为JSON文件
+    function exportData() {
+      var dataStr = JSON.stringify(weeksData, null, 2);
+      var dataUri = 'data:application/json;charset=utf-8,' + encodeURIComponent(dataStr);
+      var exportFileDefaultName = 'week_stats_data.json';
+      var linkElement = document.createElement('a');
+      linkElement.setAttribute('href', dataUri);
+      linkElement.setAttribute('download', exportFileDefaultName);
+      linkElement.click();
+    }
+    // 导入数据
+    function importData(file) {
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          var importedData = JSON.parse(e.target.result);
+
+          // 验证导入的数据格式
+          if (Array.isArray(importedData) && importedData.length > 0 && importedData[0].hasOwnProperty('weekNumber') && importedData[0].hasOwnProperty('previousMembers') && importedData[0].hasOwnProperty('dailyAchievements')) {
+            weeksData = importedData;
+
+            // 重新计算所有周的达标率
+            weeksData.forEach(function (week) {
+              calculateWeeklyRate(week);
+            });
+            renderWeeksTable();
+            updateStatsOverview();
+            updateCharts();
+            saveData();
+          } else {
+            alert('导入的数据格式不正确');
+          }
+        } catch (e) {
+          console.error('Failed to import data', e);
+          alert('导入失败，文件格式不正确');
+        }
+      };
+      reader.readAsText(file);
+    }
+    // 更新统计概览
+    function updateStatsOverview() {
+      var totalWeeksEl = document.getElementById('totalWeeks');
+      var currentMembersEl = document.getElementById('currentMembers');
+      var totalAchievementsEl = document.getElementById('totalAchievements');
+      var avgWeeklyRateEl = document.getElementById('avgWeeklyRate');
+
+      // 总周数
+      totalWeeksEl.textContent = weeksData.length;
+
+      // 当前会员数（最后一周的上周会员数 + 最后一周的总达标人数）
+      var currentMembers = 0;
+      if (weeksData.length > 0) {
+        var lastWeek = weeksData[weeksData.length - 1];
+        var lastWeekAchievements = lastWeek.dailyAchievements.reduce(function (sum, val) {
+          return sum + val;
+        }, 0);
+        currentMembers = lastWeek.previousMembers + lastWeekAchievements;
+      }
+      currentMembersEl.textContent = currentMembers;
+
+      // 总达标人数
+      var totalAchievements = 0;
+      weeksData.forEach(function (week) {
+        totalAchievements += week.dailyAchievements.reduce(function (sum, val) {
+          return sum + val;
+        }, 0);
+      });
+      totalAchievementsEl.textContent = totalAchievements;
+
+      // 平均周达标率
+      var avgWeeklyRate = 0;
+      if (weeksData.length > 0) {
+        var totalRates = weeksData.reduce(function (sum, week) {
+          return sum + week.weeklyRate;
+        }, 0);
+        avgWeeklyRate = totalRates / weeksData.length;
+      }
+      avgWeeklyRateEl.textContent = "".concat(avgWeeklyRate.toFixed(1), "%");
+    }
+    // 显示确认对话框
+    function showConfirmDialog(title, message, confirmCallback) {
+      var dialog = document.getElementById('confirmDialog');
+      var dialogContent = document.getElementById('dialogContent');
+      var dialogTitle = document.getElementById('dialogTitle');
+      var dialogMessage = document.getElementById('dialogMessage');
+      var dialogConfirm = document.getElementById('dialogConfirm');
+      var dialogCancel = document.getElementById('dialogCancel');
+      dialogTitle.textContent = title;
+      dialogMessage.textContent = message;
+      dialog.classList.remove('hidden');
+      // 触发重排后添加动画类
+      setTimeout(function () {
+        dialogContent.classList.remove('scale-95', 'opacity-0');
+        dialogContent.classList.add('scale-100', 'opacity-100');
+      }, 10);
+
+      // 确认按钮事件
+      var confirmHandler = function confirmHandler() {
+        confirmCallback();
+        closeDialog();
+        dialogConfirm.removeEventListener('click', confirmHandler);
+      };
+      dialogConfirm.addEventListener('click', confirmHandler);
+
+      // 取消按钮事件
+      var cancelHandler = function cancelHandler() {
+        closeDialog();
+        dialogCancel.removeEventListener('click', cancelHandler);
+      };
+      dialogCancel.addEventListener('click', cancelHandler);
+
+      // 点击外部关闭
+      dialog.addEventListener('click', function (e) {
+        if (e.target === dialog) {
+          closeDialog();
+          dialog.removeEventListener('click', arguments.callee);
+        }
+      });
+
+      // 关闭对话框
+      function closeDialog() {
+        dialogContent.classList.remove('scale-100', 'opacity-100');
+        dialogContent.classList.add('scale-95', 'opacity-0');
+        setTimeout(function () {
+          dialog.classList.add('hidden');
+        }, 300);
+      }
+    }
+    // 初始化图表
+    var membersChart = null;
+    var achievementRateChart = null;
+    function initCharts() {
+      // 会员数趋势图
+      var membersChartEl = document.getElementById('membersChart');
+      membersChart = echarts.init(membersChartEl);
+
+      // 达标率趋势图
+      var achievementRateChartEl = document.getElementById('achievementRateChart');
+      achievementRateChart = echarts.init(achievementRateChartEl);
+      updateCharts();
+
+      // 窗口大小改变时重绘图表
+      window.addEventListener('resize', function () {
+        membersChart.resize();
+        achievementRateChart.resize();
+      });
+    }
+    // 更新图表数据
+    function updateCharts() {
+      if (!membersChart || !achievementRateChart) return;
+
+      // 准备图表数据
+      var weekLabels = weeksData.map(function (week) {
+        return "\u7B2C ".concat(week.weekNumber, " \u5468");
+      });
+      var memberData = weeksData.map(function (week) {
+        return week.previousMembers;
+      });
+      var rateData = weeksData.map(function (week) {
+        return week.weeklyRate;
+      });
+
+      // 会员数趋势图配置
+      var membersOption = {
+        title: {
+          text: '会员数趋势',
+          left: 'center',
+          textStyle: {
+            color: '#4E5969'
+          }
+        },
+        tooltip: {
+          trigger: 'axis',
+          axisPointer: {
+            type: 'shadow'
+          }
+        },
+        grid: {
+          left: '3%',
+          right: '4%',
+          bottom: '3%',
+          containLabel: true
+        },
+        xAxis: {
+          type: 'category',
+          data: weekLabels,
+          axisLabel: {
+            rotate: 30,
+            interval: 0
+          }
+        },
+        yAxis: {
+          type: 'value',
+          name: '会员数'
+        },
+        series: [{
+          data: memberData,
+          type: 'bar',
+          itemStyle: {
+            color: '#165DFF'
+          },
+          emphasis: {
+            itemStyle: {
+              color: '#0E42D2'
+            }
+          }
+        }]
+      };
+
+      // 达标率趋势图配置
+      var rateOption = {
+        title: {
+          text: '周达标率趋势',
+          left: 'center',
+          textStyle: {
+            color: '#4E5969'
+          }
+        },
+        tooltip: {
+          trigger: 'axis',
+          formatter: '{b}: {c}%'
+        },
+        grid: {
+          left: '3%',
+          right: '4%',
+          bottom: '3%',
+          containLabel: true
+        },
+        xAxis: {
+          type: 'category',
+          data: weekLabels,
+          axisLabel: {
+            rotate: 30,
+            interval: 0
+          }
+        },
+        yAxis: {
+          type: 'value',
+          name: '达标率 (%)',
+          max: 100,
+          axisLabel: {
+            formatter: '{value}%'
+          }
+        },
+        series: [{
+          data: rateData,
+          type: 'line',
+          smooth: true,
+          itemStyle: {
+            color: '#00B42A'
+          },
+          lineStyle: {
+            color: '#00B42A'
+          },
+          areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{
+              offset: 0,
+              color: 'rgba(0, 180, 42, 0.3)'
+            }, {
+              offset: 1,
+              color: 'rgba(0, 180, 42, 0)'
+            }])
+          },
+          markLine: {
+            data: [{
+              yAxis: 15,
+              name: '优秀',
+              lineStyle: {
+                color: '#00B42A'
+              }
+            }, {
+              yAxis: 5,
+              name: '警告',
+              lineStyle: {
+                color: '#F53F3F'
+              }
+            }]
+          }
+        }]
+      };
+      membersChart.setOption(membersOption);
+      achievementRateChart.setOption(rateOption);
+    }
+    // 绑定事件监听器
+    function bindEventListeners() {
+      // 添加新周按钮
+      document.getElementById('addWeekBtn').addEventListener('click', addNewWeek);
+
+      // 重置按钮
+      document.getElementById('resetBtn').addEventListener('click', resetAllData);
+
+      // 导出按钮
+      document.getElementById('exportBtn').addEventListener('click', exportData);
+
+      // 导入文件
+      document.getElementById('importFile').addEventListener('change', function () {
+        if (this.files.length > 0) {
+          importData(this.files[0]);
+          // 清除文件选择，以便可以重新选择同一个文件
+          this.value = '';
+        }
+      });
+    }
+  </script>
+</html>
